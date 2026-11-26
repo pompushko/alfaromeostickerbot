@@ -7,3 +7,6 @@ peewee_aio
 bs4
 curl_cffi
 peewee-aio[aiosqlite]
+requests_toolbelt
+cloudscraper
+aiosqlite

@@ -79,6 +79,21 @@ async def monitor_message(bot: Bot, message: Message):
             
         except TelegramBadRequest as e:
             logger.warning(f"Ошибка при отправке предупреждения о мошенниках: {e}")
+    elif '#flood' in message_text or '#флуд' in message_text:
+        try:
+            async def delete_flood_task():
+                message_ids = [msg.message_id for msg in media_group_messages.get(media_group_id, [first_message])]
+                await asyncio.sleep(SCAM_WARNING_DELETE_DELAY)
+                try:
+                    await bot.delete_messages(chat_id=message.chat.id, message_ids=message_ids)
+                    logger.info(f"Successfully deleted messages: {message_ids}")
+                except TelegramBadRequest as e:
+                    logger.warning(f"Failed to delete messages: {e}, attempted IDs: {message_ids}")
+            
+            asyncio.create_task(delete_flood_task())
+            
+        except TelegramBadRequest as e:
+            logger.warning(f"Ошибка при удалении флуда: {e}")            
     
     elif '#buy' not in message_text and '#sell' not in message_text:
         try:
