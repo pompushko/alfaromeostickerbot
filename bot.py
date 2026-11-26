@@ -177,13 +177,22 @@ async def handle_message(message: Message):
                             if response.status_code == 200:
                                 pdf_buffer = io.BytesIO(response.content)
                                 pdf_reader = PyPDF2.PdfReader(pdf_buffer)
-                                text = pdf_reader.pages[0].extract_text()
+                                text = "\n".join(
+                                    page.extract_text() or ""
+                                    for page in pdf_reader.pages
+                                )
+                                normalized_text = " ".join(text.casefold().split())
+                                sticker_unavailable = (
+                                    not normalized_text
+                                    or "sorry, a window sticker is unavailable for this vin" in normalized_text
+                                    or "we are unable to retrieve a window sticker for this vin" in normalized_text
+                                )
                                 price = None
                                 price_text = re.search(r'TOTAL PRICE: \*\s*\$([0-9,]+)', text)
                                 if price_text:
                                     price = int(price_text.group(1).replace(',', ''))
                                 print(price)
-                                if "Sorry, a Window Sticker is unavailable for this VIN" in text:
+                                if sticker_unavailable:
                                     user_requests.requests[user_id].pop()
                                     try:
                                         sent_msg = await bot.send_message(
